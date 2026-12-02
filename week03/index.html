@@ -148,22 +148,16 @@ button[hidden]{display:none!important}
 @media(max-width:600px){.segmented{display:flex;width:100%}.segmented button{flex:1 1 auto}}
 @media(max-width:350px){.segmented button{padding:9px 7px}}
 .summary-day,.subhead{font-size:18px;font-weight:700;color:var(--accent);margin:30px 0 2px}
-/* What the week teaches (content/weekNN.meta.json "goals"): folded under the subtitle, open at the top of Rangkuman. */
-.week-goals{margin:6px 0 0}.week-goals>summary{list-style:none;display:block;width:fit-content;max-width:100%;min-height:44px;box-sizing:border-box;padding:10px 0;line-height:24px;color:var(--accent);font-size:16px;font-weight:600;cursor:pointer}
-.week-goals>summary::before{content:"▸";display:inline-block;width:1.1em;font-size:14px}.week-goals[open]>summary::before{content:"▾"}
-.goals-list{margin:2px 0 0;padding:14px 18px 14px 36px;background:var(--soft);border-radius:10px;font-size:18px;line-height:1.5;color:var(--ink)}.goals-list li+li{margin-top:8px}.goals-list i{color:var(--accent)}
-.summary-goals{margin:4px 0 16px}
-/* Under the subtitle the goals sit in a full-width box; its title and goals take turns once (stacked so the box keeps its height). */
-.header-goals{margin:12px 0 0;background:var(--soft);border-left:4px solid var(--accent);border-radius:0 10px 10px 0}
-.header-goals>summary{position:relative;width:auto;padding:12px 46px 12px 14px;font-size:18px;font-weight:700;line-height:1.4}
-.header-goals>summary::before,.header-goals[open]>summary::before{content:none;display:none}.header-goals>summary::after{content:"▾";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:16px}.header-goals[open]>summary::after{content:"▴"}
-.goals-rotator{display:grid}.goals-slide{grid-area:1/1;align-self:center;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}.goals-slide.is-current{opacity:1;visibility:visible}
-/* Once the round ends, while open, or without JavaScript, only the title stays, so the box shrinks to one line. */
-.goals-done .goals-slide:not(.is-current),.header-goals[open] .goals-slide:not(.is-current),body:not(.enhanced) .goals-slide:not(.is-current){display:none}
-.goals-dots{display:flex;gap:6px;margin-top:8px}.goals-dots i{width:7px;height:7px;border-radius:50%;background:var(--accent-soft)}.goals-dots i.is-current{background:var(--accent)}
-.goals-done .goals-dots,.header-goals[open] .goals-dots,body:not(.enhanced) .goals-dots{display:none}
-.header-goals .goals-list{margin:0;padding:0 18px 14px 34px;background:none;border-radius:0}
-@media(prefers-reduced-motion:reduce){.goals-slide{transition:none}}
+/* What the week teaches (content/weekNN.meta.json "goals"): a box under the subtitle with every goal visible, and an open self-check in Rangkuman. */
+.goals-list{margin:2px 0 0;padding:14px 18px 14px 36px;background:var(--soft);border-radius:10px;font-size:18px;line-height:1.5;color:var(--ink)}.goals-list li+li{margin-top:8px}
+.goal-example{display:block;font-style:italic;color:var(--accent)}
+.summary-goals{margin:4px 0 16px}.summary-goals>summary{list-style:none;display:block;width:fit-content;max-width:100%;min-height:44px;box-sizing:border-box;padding:10px 0;line-height:24px;color:var(--accent);font-size:16px;font-weight:600;cursor:pointer}
+.summary-goals>summary::before{content:"▸";display:inline-block;width:1.1em;font-size:14px}.summary-goals[open]>summary::before{content:"▾"}
+.header-goals{margin:12px 0 0;padding:12px 14px 2px;background:var(--soft);border-left:4px solid var(--accent);border-radius:0 10px 10px 0}
+.goals-title{margin:0;font-size:18px;font-weight:700;color:var(--accent);line-height:1.4}
+.header-goals .goals-list{margin:6px 0 0;padding:0 0 0 22px;background:none;border-radius:0}.header-goals .goals-list li+li{margin-top:4px}
+body.enhanced .header-goals:not(.show-examples) .goal-example{display:none}
+.goals-more{background:none;border:0;padding:8px 0;min-height:44px;color:var(--accent);font-size:16px;font-weight:600}.goals-more:hover{background:none;text-decoration:underline}body:not(.enhanced) .goals-more{display:none}
 @media print{.week-goals{display:none!important}}
 .summary-card>.section-jump{margin:14px 0 6px}.summary-card>.section-jump+.summary-day{margin-top:20px}body:not(.enhanced) .summary-card>.section-jump{display:none}
 body:not(.enhanced) .section-jump{display:none}
@@ -627,21 +621,10 @@ function syncThemePicker(){
 }
 function setTheme(t){t=t==='pink'?'pink':'green';if(t==='pink')document.documentElement.setAttribute('data-theme','pink');else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('english365-theme',t);}catch(e){}syncThemePicker();}
 function setMode(m){m=m==='dark'?'dark':'light';if(m==='dark')document.documentElement.setAttribute('data-mode','dark');else document.documentElement.removeAttribute('data-mode');try{localStorage.setItem('english365-mode',m);}catch(e){}syncThemePicker();}
-// The goals box under the subtitle goes once through the title and each goal when the book opens, then rests on the title.
-// It waits while it is open, off screen (Rangkuman, Focus Mode), or in a background tab, and stays still with reduced motion.
-function startGoalsTicker(){
- const box=document.querySelector('.header-goals'),slides=box?[...box.querySelectorAll('.goals-slide')]:[],dots=box?[...box.querySelectorAll('.goals-dots i')]:[];
- if(slides.length<2)return;
- let at=0,resume=0,timer=0,inView=true,done=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const show=i=>{at=i;slides.forEach((s,k)=>s.classList.toggle('is-current',k===i));dots.forEach((d,k)=>d.classList.toggle('is-current',k===i));};
- const finish=()=>{done=true;clearTimeout(timer);show(0);box.classList.add('goals-done');};
- const next=()=>{if(at+1>=slides.length)finish();else{show(at+1);schedule();}};
- const schedule=()=>{clearTimeout(timer);if(!done&&!box.open&&inView&&!document.hidden)timer=setTimeout(next,Math.max(3500,slides[at].textContent.length*70));};
- if(done)box.classList.add('goals-done');
- box.addEventListener('toggle',()=>{if(box.open){clearTimeout(timer);resume=at;show(0);}else if(!done){show(resume);schedule();}});
- document.addEventListener('visibilitychange',schedule);
- if('IntersectionObserver' in window)new IntersectionObserver(entries=>{inView=entries[entries.length-1].isIntersecting;schedule();}).observe(box);
- schedule();
+// The goals box under the subtitle lists every goal; "Lihat contoh" adds the English example under each one.
+function initGoals(){
+ const box=document.querySelector('.header-goals'),more=box&&box.querySelector('.goals-more');if(!more)return;
+ more.onclick=()=>{const open=box.classList.toggle('show-examples');more.setAttribute('aria-expanded',String(open));more.textContent=open?'Sembunyikan contoh ▴':'Lihat contoh ▾';};
 }
 function markSection(section){document.querySelectorAll('[data-section]').forEach(a=>a.setAttribute('aria-current',String(a.dataset.section===section)));
  // Rangkuman opens with its own "Cek diri" list, so the folded copy under the subtitle steps aside there.
@@ -879,7 +862,7 @@ try{
  render();renderAssessment();$('lesson').hidden=false;
  // Opened from the website (not the shared file): offer the link back to the week index.
  if(/^https?:$/.test(location.protocol))document.body.classList.add('online');
- document.body.classList.add('enhanced');selectDaily(0);startGoalsTicker();
+ document.body.classList.add('enhanced');selectDaily(0);initGoals();
 }catch(error){
  document.body.classList.remove('enhanced','focus-mode');$('lesson').hidden=true;
  ['daily','weekly','summary-panel'].forEach(id=>$(id).hidden=false);
